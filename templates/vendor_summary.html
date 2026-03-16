@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Vendor Risk Summary</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; background-color: #f9f9f9; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { margin-top: 0; }
+        h2 { margin-top: 30px; }
+        .badge { display: inline-block; padding: 5px 10px; border-radius: 16px; font-size: 12px; font-weight: bold; color: white; }
+        .badge-low { background-color: #2e7d32; }
+        .badge-med { background-color: #f57c00; }
+        .badge-high { background-color: #c62828; }
+        table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .label { font-weight: bold; width: 30%; }
+        a { text-decoration: none; color: #0066cc; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Vendor Risk Summary – {{ vendor.name }}</h1>
+        <p><a href="/">← Back to Dashboard</a></p>
+
+        <h2>1. Context</h2>
+        <table>
+            <tr><td class="label">Domain</td><td>{{ vendor.domain }}</td></tr>
+            <tr><td class="label">Email</td><td>{{ vendor.email }}</td></tr>
+            <tr><td class="label">Category</td><td>{{ vendor.category or 'Uncategorized' }}</td></tr>
+            <tr><td class="label">Criticality</td><td>{{ vendor.criticality or 'Medium' }}</td></tr>
+            <tr><td class="label">Data Sensitivity</td><td>{{ vendor.data_sensitivity or 'Medium' }}</td></tr>
+            <tr><td class="label">Status</td><td>{{ vendor.status or 'Onboarding' }}</td></tr>
+            <tr><td class="label">Next Review Date</td><td>{{ vendor.next_review_date or 'Not set' }}</td></tr>
+        </table>
+
+        <h2>2. Risk Scores</h2>
+        {% set overall = vendor.overall_risk() %}
+        <p>
+            <strong>Residual Risk:</strong>
+            {% if overall >= 81 %}
+                <span class="badge badge-high">Critical (NIST Tier: Adaptive)</span> {{ overall }}
+            {% elif overall >= 51 %}
+                <span class="badge badge-high">High (NIST Tier: Repeatable)</span> {{ overall }}
+            {% elif overall >= 21 %}
+                <span class="badge badge-med">Medium (NIST Tier: Risk Informed)</span> {{ overall }}
+            {% else %}
+                <span class="badge badge-low">Low (NIST Tier: Partial)</span> {{ overall }}
+            {% endif %}
+        </p>
+        <table>
+            <tr><td class="label">Inherent Risk (criticality + data sensitivity)</td><td>{{ vendor.inherent_risk }}</td></tr>
+            <tr><td class="label">VirusTotal Risk Score (threat intel)</td><td>{{ vendor.risk_score }}</td></tr>
+            <tr><td class="label">Control Maturity Score (questionnaire, 0–100, higher = safer)</td><td>{{ vendor.control_maturity_score }}</td></tr>
+        </table>
+
+        <h2>3. Questionnaire & AI-Assisted Interpretation</h2>
+        {% if latest_q %}
+        <p><strong>Status:</strong> {{ latest_q.status }} | <strong>Submitted:</strong> {{ latest_q.response_date or 'Pending' }}</p>
+        <table>
+            <tr><td class="label">Certifications</td><td>{{ latest_q.q1_certifications or 'No answer' }}</td></tr>
+            <tr><td class="label">Encryption Practices</td><td>{{ latest_q.q2_encryption or 'No answer' }}</td></tr>
+            <tr><td class="label">Breaches (last 2 years)</td><td>{{ latest_q.q3_breaches or 'No answer' }}</td></tr>
+            <tr><td class="label">Access Control / Least Privilege</td><td>{{ latest_q.q4_access_control or 'No answer' }}</td></tr>
+            <tr><td class="label">Incident Response Plan & Testing</td><td>{{ latest_q.q5_incident_response or 'No answer' }}</td></tr>
+            <tr><td class="label">Backups & Business Continuity / DR</td><td>{{ latest_q.q6_business_continuity or 'No answer' }}</td></tr>
+            <tr><td class="label">Calculated Questionnaire Score</td><td>{{ latest_q.q_score }}</td></tr>
+        </table>
+
+        <div style="margin-top: 20px; padding: 15px; background-color: #f5f8ff; border-radius: 6px;">
+            <h3>AI-Assisted View</h3>
+            {% if latest_q.ai_summary %}
+                <p><strong>AI summary of questionnaire responses:</strong><br>
+                {{ latest_q.ai_summary }}</p>
+            {% else %}
+                <form action="{{ url_for('generate_ai_summary', vendor_id=vendor.id) }}" method="post" style="margin-top: 5px;">
+                    <button type="submit">Generate AI summary from responses</button>
+                </form>
+            {% endif %}
+
+            {% if latest_q.ai_red_flags %}
+            <p><strong>AI-identified gaps and considerations:</strong></p>
+            <p style="white-space: pre-line; margin-left: 10px;">{{ latest_q.ai_red_flags }}</p>
+            {% endif %}
+
+            <p><strong>Overall AI risk narrative:</strong></p>
+            {% if vendor.ai_risk_narrative %}
+                <p style="white-space: pre-line; margin-left: 10px;">{{ vendor.ai_risk_narrative }}</p>
+                <p style="font-size: 12px; color: #555;">Last generated: {{ vendor.ai_narrative_generated_at or 'Unknown' }}</p>
+            {% else %}
+                <p style="margin-left: 10px;">No AI risk narrative has been generated for this vendor yet.</p>
+            {% endif %}
+            <form action="{{ url_for('generate_vendor_risk_narrative', vendor_id=vendor.id) }}" method="post" style="margin-top: 10px;">
+                <button type="submit">
+                    {% if vendor.ai_risk_narrative %}Regenerate{% else %}Generate{% endif %} AI risk narrative
+                </button>
+            </form>
+        </div>
+        {% else %}
+        <p>No questionnaire responses recorded yet.</p>
+        {% endif %}
+
+        <h2>4. NIST CSF Mapping (Examples)</h2>
+        <p>This vendor’s profile contributes evidence to the following NIST CSF areas:</p>
+        <ul>
+            <li><strong>Identify – Asset Management / Risk Assessment (ID.AM, ID.RA):</strong> vendor inventory, criticality, data sensitivity.</li>
+            <li><strong>Protect – Governance, Access Control & Processes (ID.GV, PR.AC, PR.IP):</strong> certifications, encryption, role-based access, and documented procedures.</li>
+            <li><strong>Detect – Security Continuous Monitoring (DE.CM):</strong> VirusTotal domain checks and alerting.</li>
+            <li><strong>Respond / Recover – Incident Response & Continuity (RS, RC):</strong> incident response planning, testing, backups, and business continuity.</li>
+        </ul>
+    </div>
+</body>
+</html>

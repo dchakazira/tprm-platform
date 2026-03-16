@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Risk Methodology</title>
+    <style>
+        body { font-family: Arial; margin: 40px; line-height: 1.6; }
+        h1 { color: #333; }
+        h2 { color: #555; margin-top: 30px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        a { text-decoration: none; color: #0066cc; }
+    </style>
+</head>
+<body>
+    <h1>Risk Methodology</h1>
+    <p>This platform is designed for small to medium businesses to monitor third-party risk. The methodology aligns with the <strong>NIST Cybersecurity Framework (CSF)</strong> and is informed by the <strong>Shared Assessments SIG</strong>.</p>
+
+    <h2>1. Risk Scoring</h2>
+    <p>Each vendor has three main risk components:</p>
+    <ul>
+        <li><strong>Inherent Risk (0–100):</strong> Derived from the vendor's <em>business criticality</em> and <em>data sensitivity</em> (e.g., high criticality + high sensitivity → higher inherent risk).</li>
+        <li><strong>VirusTotal Score (0–100):</strong> Threat intelligence from VirusTotal. Malicious detections → 80, suspicious → 50, clean → 10.</li>
+        <li><strong>Control Maturity Score (0–100):</strong> Based on vendor answers to security questions. Points are added for positive answers (e.g., having certifications, using encryption) and deducted for negative answers (e.g., past breaches).</li>
+    </ul>
+    <p><strong>Residual Risk = max(Inherent Risk, VirusTotal Score, (100 − Control Maturity)).</strong> The platform uses the most conservative indicator so that any high-risk signal (business context, external threat intel, or weak controls) drives the final risk rating.</p>
+
+    <h2>2. Tier Mapping to NIST CSF</h2>
+    <p>The residual risk score is mapped to NIST CSF maturity tiers:</p>
+    <table>
+        <tr><th>Score Range</th><th>Our Tier</th><th>NIST CSF Tier</th><th>Description</th></tr>
+        <tr><td>0–20</td><td>Low</td><td>Partial</td><td>Vendor has informal, reactive practices.</td></tr>
+        <tr><td>21–50</td><td>Medium</td><td>Risk Informed</td><td>Vendor understands risk but lacks organization-wide approach.</td></tr>
+        <tr><td>51–80</td><td>High</td><td>Repeatable</td><td>Vendor has consistent, documented processes.</td></tr>
+        <tr><td>81–100</td><td>Critical</td><td>Adaptive</td><td>Vendor adapts practices based on lessons learned.</td></tr>
+    </table>
+
+    <h2>3. Questionnaire Design (SIG Alignment)</h2>
+    <p>The questionnaire covers key domains from the Shared Assessments SIG and NIST CSF:</p>
+    <ul>
+        <li><strong>Information Security Governance (ID.GV, ID.RA):</strong> "Does your company have security certifications (e.g., ISO 27001, SOC 2)?"</li>
+        <li><strong>Data Protection (PR.DS):</strong> "Do you encrypt sensitive data both in transit and at rest?"</li>
+        <li><strong>Incident Detection & History (DE.AE, RS.AN):</strong> "Have you experienced any security breaches in the last 2 years?"</li>
+        <li><strong>Access Control (PR.AC):</strong> "Do you enforce role-based access control and least privilege for users and administrators?"</li>
+        <li><strong>Incident Response Planning (RS.RP, RS.IM):</strong> "Do you maintain and test a documented incident response plan (e.g., tabletop exercises)?"</li>
+        <li><strong>Business Continuity & Recovery (PR.PT, RC):</strong> "Do you have regular, tested backups and a business continuity / disaster recovery plan?"</li>
+    </ul>
+    <p>These six questions provide a lightweight but multi-domain assessment suitable for SMBs, reflecting SIG categories and NIST CSF controls across governance, protection, detection, response, and recovery.</p>
+
+    <h2>4. Continuous Monitoring</h2>
+    <p>The platform integrates with the VirusTotal API to automatically re-check vendor domains. New issues trigger alerts, ensuring risks are not missed between annual reviews. Users can manually trigger a check via the "Check All Vendors Now" button.</p>
+
+    <h2>5. AI-Assisted Interpretation</h2>
+    <p>On the <strong>Vendor Risk Summary</strong> page, the platform offers a combined <strong>AI-Assisted View</strong> that helps analysts interpret questionnaire and risk data without changing the underlying questionnaire or scoring:</p>
+    <ul>
+        <li><strong>Questionnaire summary:</strong> From the six free-text answers and the control maturity score, the system generates a short plain-language summary of what the vendor reported (e.g. certifications, encryption, breach history, access control, incident response, backups).</li>
+        <li><strong>AI-identified gaps:</strong> A concise list of notable concerns or missing evidence (e.g. weak encryption description, no tested incident response, low overall score).</li>
+        <li><strong>Risk narrative:</strong> A single narrative paragraph that weaves together inherent risk, VirusTotal findings, questionnaire/control maturity (and the AI summary when available), open alerts, and residual risk, with suggested next steps. This gives management and auditors one place to read the full risk story.</li>
+    </ul>
+    <p>All of this is shown in one block under <strong>Questionnaire & AI-Assisted Interpretation</strong>. The logic is currently rule-based (no external LLM), so the output is deterministic and auditable; the same data flows could later be connected to a vetted LLM service if desired.</p>
+
+    <h2>6. NIST CSF Function & Category Mapping</h2>
+    <p>The table below shows how core features map to NIST CSF functions and categories (examples):</p>
+    <table>
+        <tr><th>Feature</th><th>NIST CSF Function</th><th>Category / Subcategory (examples)</th></tr>
+        <tr>
+            <td>Vendor inventory & attributes (criticality, data sensitivity, status)</td>
+            <td>Identify (ID)</td>
+            <td>ID.AM-1, ID.RA-1 – Asset management and risk assessment for third parties.</td>
+        </tr>
+        <tr>
+            <td>Security questionnaire & control maturity scoring</td>
+            <td>Identify / Protect (ID / PR)</td>
+            <td>ID.RA-6, PR.IP-12 – Understanding supplier risk and validating security practices.</td>
+        </tr>
+        <tr>
+            <td>VirusTotal integration (domain risk checks)</td>
+            <td>Detect (DE)</td>
+            <td>DE.CM-4 – Continuous monitoring for malicious activity associated with vendors.</td>
+        </tr>
+        <tr>
+            <td>Alerts for malicious/suspicious findings</td>
+            <td>Detect / Respond (DE / RS)</td>
+            <td>DE.AE-1, RS.AN-1 – Detection of anomalies and analysis of security events.</td>
+        </tr>
+        <tr>
+            <td>Vendor status &amp; periodic review dates (future extension)</td>
+            <td>Identify / Recover (ID / RC)</td>
+            <td>ID.GV-3, RC.IM-1 – Governance and improvement of the third-party risk process.</td>
+        </tr>
+        <tr>
+            <td>AI-assisted questionnaire summary &amp; risk narrative</td>
+            <td>Identify / Protect (ID / PR)</td>
+            <td>Interpretability of control evidence and risk posture; supports ID.RA, PR.IP-12 – understanding and communicating supplier risk.</td>
+        </tr>
+    </table>
+
+    <p><a href="/">← Back to Dashboard</a></p>
+</body>
+</html>
