@@ -62,6 +62,29 @@ git commit -m "Initial commit: TPRM platform with AI-assisted risk summary"
 
 Press **Enter**.
 
+**If Git says “Please tell me who you are” or asks for your name/email:**  
+Run these once (use your real name and the email tied to your GitHub account):
+
+```
+git config --global user.name "Your Name"
+```
+
+```
+git config --global user.email "your-email@example.com"
+```
+
+Then run the commit command again.
+
+**If PowerShell gives an error about the quotes:**  
+Use this version with single quotes around the message:
+
+```
+git commit -m 'Initial commit: TPRM platform with AI-assisted risk summary'
+```
+
+**If it says “nothing added to commit”:**  
+Run `git add .` again, then `git status` to see if files are listed. Then run the commit again.
+
 ---
 
 ## Step 5: Create a new repository on GitHub
