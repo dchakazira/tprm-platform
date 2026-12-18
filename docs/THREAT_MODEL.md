@@ -34,13 +34,12 @@ Everything a vendor types is treated as hostile, because it is later shown to a 
 | Forged host name poisons emailed links | Links use the configured address, and other hosts are refused | `test_production_cookies_and_host_check` |
 | Export runs a formula in a spreadsheet | Formula-like cells get a leading apostrophe | `test_export_cannot_run_formulas` |
 | VirusTotal failure looks like a clean result | Failures are stored separately and never replace a result | `test_a_failed_lookup_never_looks_clean` |
-| Vulnerable packages | Exact versions, checked with pip-audit on December 18, 2026 | Manual check |
+| Vulnerable packages | Exact versions, checked with pip-audit after every change and each Monday | GitHub checks |
 
 ## Not covered
 
 | Gap | What a real deployment would need |
 |---|---|
-| Packages are checked by hand | An automatic check on every change |
 | No multi-factor sign-in | Single sign-on with multi-factor |
 | Passwords are not compared with leaked-password lists | A breached-password check |
 | Guessing from many addresses is not fully stopped | Limits at the network edge |

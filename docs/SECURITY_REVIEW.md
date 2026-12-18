@@ -15,7 +15,7 @@ Each problem below was first reproduced by running the old code, then fixed, the
 | 5 | Medium | Exported vendor names could run as spreadsheet formulas | Risky cells are made harmless | `test_export_cannot_run_formulas` |
 | 6 | Low | Two actions had CSRF protection turned off, and a third ran from a plain link | Every change is a POST with a token | `test_every_action_rejects_a_missing_csrf_token` |
 | 7 | Low | No security headers | Added to every response | `test_security_headers` |
-| 8 | Low | A web page started the test suite on the server | Removed. Tests run from the command line | None needed |
+| 8 | Low | A web page started the test suite on the server | Removed. GitHub runs the tests instead | None needed |
 
 Severity is my own judgement, based on what an attacker would gain in this app.
 

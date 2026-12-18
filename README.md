@@ -1,5 +1,7 @@
 # Vendor Risk Register
 
+[![Checks](https://github.com/dchakazira/tprm-platform/actions/workflows/checks.yml/badge.svg)](https://github.com/dchakazira/tprm-platform/actions/workflows/checks.yml)
+
 A small web app that helps a business decide which outside companies put it most at risk, and what to ask them.
 
 ![The vendor list, sorted by risk. A line for each vendor shows risk before and after controls.](docs/images/register.png)
@@ -87,7 +89,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The tests use no internet and no real keys. On December 18, 2026 they passed on Python 3.11, 3.12 and 3.13, Ruff and Bandit reported no issues, and pip-audit found no known vulnerable packages.
+The tests use no internet and no real keys. GitHub runs them on Windows and Linux after every change, along with a code check (Ruff), a security scan (Bandit) and a check for known vulnerable packages (pip-audit). It also repeats everything each Monday.
 
 ## Settings and commands
 
