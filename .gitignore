@@ -1,20 +1,22 @@
-venv/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-*.db
-instance/
-
+# Secrets and data
 .env
 .env.*
 !.env.example
+instance/
+*.db
+*.sqlite3
 
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
 .coverage
 htmlcov/
 
+# System
 .DS_Store
 Thumbs.db
+desktop.ini

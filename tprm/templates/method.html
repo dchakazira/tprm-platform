@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}How scores work{% endblock %}
+{% block content %}
+<div class="head"><div><h1>How scores work</h1><p>Every score runs from 0 to 100 and can be worked out by hand. No AI model is involved.</p></div></div>
+<section class="panel"><h2>1. Risk before controls</h2>
+<p>You rate how much the vendor matters and how sensitive the data is. The two ratings give a starting score.</p>
+<div class="scroll"><table><thead><tr><th>Criticality</th>{% for d in ratings %}<th>{{ d }} data sensitivity</th>{% endfor %}</tr></thead><tbody>
+{% for c in ratings|reverse %}<tr><td>{{ c }}</td>{% for d in ratings %}<td>{{ grid[c][d] }} {{ tag(level(grid[c][d])) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>2. Credit for controls</h2>
+<p>Six questions add up to 100 points. A perfect score removes half of the starting risk, and no more, because vendors answer for themselves and nobody has verified it. No questionnaire, or one older than 12 months, earns nothing.</p>
+<div class="scroll"><table><thead><tr><th>Question</th><th>Points</th><th>Related NIST CSF 2.0 items</th></tr></thead><tbody>
+{% for q in questions %}<tr><td>{{ q.text }}</td><td class="num">{{ q.points }}</td><td>{{ q.csf }}</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>3. Minimum set by domain checks</h2>
+<p>VirusTotal reports how many security engines flag the vendor's domain. One flag is often a mistake, so it scores 40 (Medium). Three score 60 (High). Six score 90 (Critical). The final score can never be lower than this, so good answers cannot hide a flagged domain. A clean result lowers nothing.</p></section>
+<section class="panel"><h2>4. What the level means</h2>
+<table class="flush"><tr><td>{{ tag("Low") }}</td><td class="num">0 to 20</td><td>Routine review.</td></tr><tr><td>{{ tag("Medium") }}</td><td class="num">21 to 50</td><td>Follow up the listed gaps.</td></tr><tr><td>{{ tag("High") }}</td><td class="num">51 to 80</td><td>Agree a plan and dates with the vendor.</td></tr><tr><td>{{ tag("Critical") }}</td><td class="num">81 to 100</td><td>Decide at management level whether to continue, limit data or prepare to leave.</td></tr></table>
+<p class="muted">The weights and limits are judgements, not industry standards. They are meant to be read, questioned and changed.</p></section>
+{% endblock %}

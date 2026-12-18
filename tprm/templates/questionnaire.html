@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% set public = True %}
+{% block title %}Security questionnaire{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Security questionnaire for {{ vendor.name }}</h1>
+<p>Six questions, about five minutes. You can submit once. "Not sure" is an acceptable answer.</p></div></div>
+{% if errors %}<p class="error" role="alert">{{ errors|length }} {{ "answer needs" if errors|length == 1 else "answers need" }} attention.</p>{% endif %}
+<form method="post">
+  {{ csrf() }}
+  {% for q in questions %}
+  <fieldset>
+    <legend>{{ loop.index }}. {{ q.text }}</legend>
+    {% if errors.get(q.key) %}<p class="problem">{{ errors[q.key] }}</p>{% endif %}
+    {% for o in q.options %}<label class="choice"><input type="radio" name="{{ q.key }}" value="{{ o.key }}" required{{ " checked" if form.get(q.key) == o.key }}>{{ o.label }}</label>{% endfor %}
+    <label class="after">Add detail (optional)<textarea name="{{ q.key }}_note" rows="2" maxlength="{{ note_limit }}">{{ form.get(q.key ~ "_note", "") }}</textarea></label>
+  </fieldset>
+  {% endfor %}
+  <p class="muted">Do not include passwords, keys or customer data.</p>
+  <button class="button">Submit answers</button>
+</form>
+{% endblock %}

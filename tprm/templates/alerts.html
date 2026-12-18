@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="head"><div><h1>Alerts</h1><p>Raised when a vendor's domain gets worse, not every time it is checked.</p></div></div>
+{% if alerts %}<div class="scroll"><table>
+<thead><tr><th>Date</th><th>Vendor</th><th>What changed</th><th>Status</th></tr></thead><tbody>
+{% for a in alerts %}<tr><td>{{ day(a.created_at) }}</td><td><a href="{{ url_for('main.vendor', vendor_id=a.vendor_id) }}">{{ a.vendor.name }}</a></td><td>{{ a.message }}</td>
+<td>{% if a.read_at %}Read {{ day(a.read_at) }}{% else %}<form method="post" action="{{ url_for('main.read_alert', alert_id=a.id) }}">{{ csrf() }}<button class="button plain">Mark as read</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<div class="panel">No alerts.</div>{% endif %}
+{% endblock %}

@@ -1,0 +1,27 @@
+{% from "_parts.html" import csrf, day, tag, track, legend %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} | Vendor Risk Register</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+{% if current_user.is_authenticated and not public %}
+<header class="bar"><div>
+  <a class="name" href="{{ url_for('main.index') }}">Vendor Risk Register</a>
+  {% if can_edit %}<a href="{{ url_for('main.alerts') }}">Alerts{% if unread %}<span class="count">{{ unread }}</span>{% endif %}</a>{% endif %}
+  <a href="{{ url_for('main.method') }}">How scores work</a>
+  {% if is_admin %}<a href="{{ url_for('main.audit_log') }}">Audit log</a>{% endif %}
+  <form method="post" action="{{ url_for('main.logout') }}">{{ csrf() }}<button>Sign out {{ current_user.username }}</button></form>
+</div></header>
+{% endif %}
+<main id="main" class="{% block width %}{% endblock %}">
+{% if not public %}{% for message in get_flashed_messages() %}<p class="note" role="status">{{ message }}</p>{% endfor %}{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

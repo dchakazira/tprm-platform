@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}{{ vendor.name }}{% endblock %}
+{% block content %}
+{% set v = vendor %}
+<p><a href="{{ url_for('main.index') }}">All vendors</a></p>
+<div class="head">
+  <div><h1>{{ v.name }}</h1><p>{{ v.category }}, {{ v.status|lower }}</p></div>
+  {% if can_edit %}<div class="actions">
+    <form method="post" action="{{ url_for('main.send_questionnaire', vendor_id=v.id) }}"{% if v.open_request %} data-confirm="This cancels the link already sent. Continue?"{% endif %}>{{ csrf() }}<button class="button">{{ "Send a new link" if v.open_request else "Send questionnaire" }}</button></form>
+    {% if not check_blocked %}<form method="post" action="{{ url_for('main.check_vendor', vendor_id=v.id) }}">{{ csrf() }}<button class="button plain">Check domain</button></form>{% endif %}
+    <a class="button plain" href="{{ url_for('main.edit_vendor', vendor_id=v.id) }}">Edit</a>
+    {% if is_admin %}<form method="post" action="{{ url_for('main.delete_vendor', vendor_id=v.id) }}" data-confirm="Delete {{ v.name }} with its questionnaires, checks and alerts? This cannot be undone.">{{ csrf() }}<button class="button danger">Delete</button></form>{% endif %}
+  </div>{% endif %}
+</div>
+
+<section class="panel">
+  <div class="score">
+    <div><div class="number">{{ v.residual }}</div>{{ tag(v.level) }}</div>
+    {{ track(v, big=True) }}
+  </div>
+  <table class="sums">
+    <tr><td>Risk before controls: {{ v.criticality|lower }} criticality, {{ v.data_sensitivity|lower }} data sensitivity</td><td>{{ v.inherent }}</td></tr>
+    <tr><td>{% if v.maturity is none %}{{ "Answers are over 12 months old, so they earn no credit" if v.answers_expired else "No completed questionnaire, so no credit" }}{% else %}Controls scored {{ v.maturity }} of 100, which removes {{ "%g"|format(credit) }}% of it{% endif %}</td><td>{{ "-" ~ removed if removed else "0" }}</td></tr>
+    <tr><td>{% if v.threat is none %}Domain not checked yet{% elif v.threat_sets_score %}Detections on the domain set a minimum of{% else %}Domain score: {{ v.threat }}, so the result is not raised{% endif %}</td><td>{{ v.threat if v.threat_sets_score else "" }}</td></tr>
+    <tr class="total"><td>Risk now</td><td>{{ v.residual }}</td></tr>
+  </table>
+</section>
+
+<div class="columns">
+  <div>
+    {% if v.answers %}
+    <section class="panel">
+      <h2>What to follow up</h2>
+      {% if gaps %}<ol class="follow">{% for question, text in gaps %}<li><strong>{{ question.title }}.</strong> {{ text }}</li>{% endfor %}</ol>
+      {% else %}<p>Every answer earned full points. Ask for evidence anyway: nobody has checked these answers.</p>{% endif %}
+    </section>
+    <section class="panel">
+      <h2>What the vendor answered</h2>
+      <p class="muted">{{ day(v.answers.completed_at) }}. These answers come from the vendor and have not been verified.</p>
+      <table class="flush">
+      {% for question in questions %}{% set option = question.option(v.answers.choices.get(question.key)) %}
+        <tr><td><strong>{{ question.title }}</strong><div>{{ option.label if option else "No answer" }}</div>
+        {% if v.answers.notes.get(question.key) %}<div class="said">{{ v.answers.notes[question.key] }}</div>{% endif %}</td>
+        <td class="num level">{{ "%g"|format(question.points * (option.credit if option else 0)) }} of {{ question.points }}</td></tr>
+      {% endfor %}
+      </table>
+    </section>
+    {% else %}
+    <section class="panel"><h2>{{ "Waiting for the vendor" if v.open_request else "Not assessed yet" }}</h2>
+      <p>{% if v.open_request %}The link expires on {{ day(v.open_request.expires_at) }}. Until it is answered, the score assumes no controls.{% else %}Send the questionnaire. Until it is answered, the score assumes no controls.{% endif %}</p></section>
+    {% endif %}
+  </div>
+  <div>
+    <section class="panel"><h2>Details</h2><dl>
+      <dt>Website</dt><dd>{{ v.domain }}</dd>
+      <dt>Contact</dt><dd>{{ v.email }}</dd>
+      <dt>Personal data</dt><dd>{{ "Yes" if v.personal_data else "No" }}</dd>
+      <dt>Regulations</dt><dd>{{ v.regulations or "None listed" }}</dd>
+      <dt>Next review</dt><dd>{{ day(v.next_review) or "Not set" }}{% if v.review_overdue %} <span class="warn">overdue</span>{% endif %}</dd>
+    </dl></section>
+    <section class="panel"><h2>Domain checks</h2>
+      {% if v.checks %}<dl>{% for c in v.checks[:5] %}<dt>{{ day(c.checked_at) }}</dt><dd>{% if c.ok %}{{ c.malicious }} malicious, {{ c.suspicious }} suspicious of {{ c.engines }}{% else %}{{ c.error }}{% endif %}{% if c.source == "sample" %} (sample){% endif %}{% if c.domain != v.domain %} ({{ c.domain }}){% endif %}</dd>{% endfor %}</dl>
+      {% else %}<p>Not checked yet.</p>{% endif %}
+      {% if can_edit and check_blocked %}<p class="muted">{{ check_blocked }}</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

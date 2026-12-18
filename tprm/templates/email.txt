@@ -1,0 +1,9 @@
+Hello,
+
+Please answer our security questionnaire for {{ vendor.name }}. It has six questions and takes about five minutes:
+
+{{ link }}
+
+The link works once and expires on {{ expires.strftime("%d %B %Y") }}. Please do not forward it outside your company.
+
+If you were not expecting this, check with your usual contact before opening the link.

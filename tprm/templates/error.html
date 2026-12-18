@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% set public = True %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}<h1>{{ message }}</h1><p>Error {{ code }}. <a href="{{ url_for('main.index') }}">Go to the start page</a></p>{% endblock %}

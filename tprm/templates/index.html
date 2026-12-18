@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Vendors{% endblock %}
+{% block content %}
+<div class="head">
+  <div><h1>Vendors</h1><p>Highest risk first.</p></div>
+  {% if can_edit %}<div class="actions">
+    <a class="button plain" href="{{ url_for('main.export_vendors') }}">Export CSV</a>
+    <a class="button" href="{{ url_for('main.add_vendor') }}">Add vendor</a>
+  </div>{% endif %}
+</div>
+{% if sample %}<p class="sample">Sample data. Every vendor, answer and detection here is invented.</p>{% endif %}
+{% if vendors %}
+<ul class="facts">
+  <li><strong>{{ counts.attention }}</strong>High or Critical</li>
+  <li><strong>{{ counts.unassessed }}</strong>without valid answers</li>
+  <li><strong>{{ counts.waiting }}</strong>waiting for a reply</li>
+  <li><strong>{{ counts.overdue }}</strong>overdue for review</li>
+</ul>
+<div class="scroll"><table class="register">
+  <thead><tr><th>Vendor</th><th>Risk now</th><th>Before and after controls</th><th>Questionnaire</th><th>Next review</th></tr></thead>
+  <tbody>
+  {% for v in vendors %}
+  <tr{% if v.status == "Offboarded" %} class="gone"{% endif %}>
+    <td><a href="{{ url_for('main.vendor', vendor_id=v.id) }}">{{ v.name }}</a><small>{{ v.category }}, {{ v.status|lower }}</small></td>
+    <td class="level"><strong class="num">{{ v.residual }}</strong> {{ tag(v.level) }}</td>
+    <td>{{ track(v) }}{% if v.threat_sets_score %}<small class="warn">Set by domain detections</small>{% endif %}</td>
+    <td data-label="Questionnaire">{% if v.open_request %}Waiting for reply<small>Link expires {{ day(v.open_request.expires_at) }}</small>
+        {% elif v.answers_expired %}<span class="warn">Out of date</span><small>Answered {{ day(v.answers.completed_at) }}</small>
+        {% elif v.answers %}{{ v.maturity }} of 100<small>Answered {{ day(v.answers.completed_at) }}</small>
+        {% else %}Not assessed{% endif %}</td>
+    <td data-label="Next review">{% if v.review_overdue %}<span class="warn">Overdue</span><small>{{ day(v.next_review) }}</small>{% else %}{{ day(v.next_review) or "Not set" }}{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{{ legend() }}
+{% else %}
+<div class="panel"><h2>No vendors yet</h2><p>Add the first company that handles your data or keeps your business running.</p></div>
+{% endif %}
+{% endblock %}

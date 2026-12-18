@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="signin">
+  <h1>Vendor Risk Register</h1>
+  <p class="muted">Third-party risk management</p>
+  <form class="panel" method="post">
+    {{ csrf() }}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <label>Username <input name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
+    <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="button">Sign in</button>
+  </form>
+</div>
+{% endblock %}

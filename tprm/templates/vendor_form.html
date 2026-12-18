@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit " ~ vendor.name if vendor else "Add vendor" }}{% endblock %}
+{% macro value(field, default="") %}{{ form.get(field, "") if form is not none else (vendor[field] if vendor and vendor[field] is not none else default) }}{% endmacro %}
+{% macro choose(field, label, options, default) %}{% set now = value(field, default)|string %}
+<label>{{ label }}<select name="{{ field }}">{% for o in options %}<option{{ " selected" if o == now }}>{{ o }}</option>{% endfor %}</select></label>{% endmacro %}
+{% block content %}
+<div class="head"><h1>{{ "Edit " ~ vendor.name if vendor else "Add vendor" }}</h1></div>
+{% if errors %}<div class="error" role="alert"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form class="panel" method="post">
+  {{ csrf() }}
+  <div class="fields">
+    <label>Company name<input name="name" maxlength="100" value="{{ value('name') }}" required></label>
+    <label>Website<input name="domain" maxlength="300" placeholder="vendor.com" value="{{ value('domain') }}" required></label>
+    <label>Contact email<input name="email" type="email" maxlength="254" value="{{ value('email') }}" required></label>
+    {{ choose("category", "Category", categories, "Other") }}
+    {{ choose("criticality", "Criticality: how badly would an outage hurt us?", ratings, "Medium") }}
+    {{ choose("data_sensitivity", "Data sensitivity: how harmful would a leak be?", ratings, "Medium") }}
+    {{ choose("status", "Status", statuses, "Onboarding") }}
+    {% set personal = (form.get("personal_data") == "yes") if form is not none else (vendor and vendor.personal_data) %}
+    <label>Handles personal data<select name="personal_data"><option value="no">No</option><option value="yes"{{ " selected" if personal }}>Yes</option></select></label>
+    <label>Regulations (optional)<input name="regulations" maxlength="100" placeholder="GDPR, PCI DSS" value="{{ value('regulations') }}"></label>
+    <label>Next review (optional)<input name="next_review" type="date" value="{{ value('next_review') }}"></label>
+  </div>
+  <div class="actions"><button class="button">{{ "Save changes" if vendor else "Add vendor" }}</button>
+  <a class="button plain" href="{{ url_for('main.vendor', vendor_id=vendor.id) if vendor else url_for('main.index') }}">Cancel</a></div>
+</form>
+{% endblock %}

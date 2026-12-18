@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% set public = True %}
+{% block title %}Security questionnaire{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+{% set text = {"thanks": ("Thank you", "Your answers were saved. You can close this page."),
+  "completed": ("Already submitted", "This questionnaire has been answered. To change an answer, ask your contact for a new link."),
+  "revoked": ("This link was replaced", "Use the newest link you were sent."),
+  "expired": ("This link has expired", "Ask your contact for a new one.")}[state] %}
+<h1>{{ text[0] }}</h1><p>{{ text[1] }}</p>
+{% endblock %}

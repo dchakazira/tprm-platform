@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Questionnaire link{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block content %}
+<div class="head"><h1>{{ "Questionnaire sent" if sent else "Copy this link to the vendor" }}</h1></div>
+{% if sent is sameas false %}<p class="error" role="alert">The email could not be sent. Copy the link and send it yourself.</p>{% endif %}
+<div class="panel">
+  <p>{% if sent %}Emailed to {{ vendor.email }}.{% else %}Send it to {{ vendor.email }}.{% endif %} It works once and expires on {{ day(expires) }}.</p>
+  <label>Link<input class="copy" readonly value="{{ link }}"></label>
+</div>
+<p>This page is the only place the link is shown. If it is lost, send a new one, which cancels this one.</p>
+<a class="button plain" href="{{ url_for('main.vendor', vendor_id=vendor.id) }}">Back to {{ vendor.name }}</a>
+{% endblock %}

@@ -1,63 +1,126 @@
-## TPRM Platform (Capstone)
+# Vendor Risk Register
 
-Flask-based third-party risk management (TPRM) demo app that:
-- Stores vendors in SQLite
-- Pulls basic threat intelligence signals from VirusTotal by vendor domain
-- Sends a vendor questionnaire link via SendGrid and computes a simple questionnaire score (six questions, NIST/SIG-aligned)
-- Generates alerts when a vendor domain is flagged as suspicious/malicious
-- Provides an AI-assisted interpretation layer: questionnaire summary, identified gaps, and a plain-language risk narrative, combined in one view on the Vendor Risk Summary
+A small web app that helps a business decide which outside companies put it most at risk, and what to ask them.
 
-### Quick start (Windows / PowerShell)
+![The vendor list, sorted by risk. A line for each vendor shows risk before and after controls.](docs/images/register.png)
 
-- Create and activate a virtual environment:
+Small businesses hand payroll, payments and customer data to other companies, and often track them in a spreadsheet. This app gives each vendor a score that can be explained in one sentence, and turns weak answers into questions to send back.
 
-```bash
-python -m venv venv
-.\venv\Scripts\Activate.ps1
+I'm Daniel Chakazira. I built the first version as my MS Cybersecurity capstone at Yeshiva University, then [reviewed and rebuilt it](docs/SECURITY_REVIEW.md) with help from AI tools.
+
+## What it does
+
+1. **Records each vendor** with how critical it is and how sensitive its data is.
+2. **Sends a six-question security questionnaire** through a private link that works once and expires.
+3. **Checks the vendor's domain** with VirusTotal and raises an alert when results get worse.
+4. **Scores the risk and shows the working**, with the follow-up questions that matter most.
+5. **Keeps an audit log** of sign-ins, changes, exports and questionnaires.
+
+![One vendor's page: the score, how it was worked out, and what to follow up](docs/images/vendor.png)
+
+## Try it
+
+You need Python 3.11 or newer. No accounts or keys are needed: the sample data is invented.
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/dchakazira/tprm-platform.git
+cd tprm-platform
+py -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m tprm demo
+.venv\Scripts\python -m tprm serve
 ```
 
-- Install dependencies:
+**macOS or Linux**
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/dchakazira/tprm-platform.git
+cd tprm-platform
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m tprm demo
+.venv/bin/python -m tprm serve
 ```
 
-- Configure secrets:
-  - Copy `.env.example` to `.env`
-  - Set `FLASK_SECRET_KEY`, `VIRUSTOTAL_API_KEY`, `SENDGRID_API_KEY`, `SENDGRID_FROM_EMAIL`
+A warning about `FLASK_SECRET_KEY` is normal here: it means you are signed out when the app restarts.
 
-- Initialize DB (optional; the app also creates tables on startup):
+`demo` prints a password for each of three users: `admin`, `analyst` and `viewer`. Open <http://127.0.0.1:5000> and sign in with one.
+
+Then try this: open **Tollgrove Payments**, press **Send questionnaire**, and open the link in a private window to answer as the vendor. Watch the score change.
+
+## How the score works
+
+> **Risk now = risk before controls, minus credit for good answers, but never below what the domain check found.**
+
+| Step | Rule | Example |
+|---|---|---|
+| Risk before controls | Criticality and data sensitivity give 20, 40, 60, 80 or 100 | High and High: 100 |
+| Credit for controls | A perfect questionnaire removes half, because nobody has verified the answers | 80 of 100 removes 40%: 60 left |
+| Domain minimum | Detections set a floor. One scores 40, three score 60, six score 90 | Six detections: 90, whatever the answers say |
+
+No answers means no credit, so "we don't know" never looks safe. [Full method and its limits](docs/RISK_METHOD.md).
+
+Scoring uses fixed rules, not an AI model. The same answers always give the same score, and anyone can check it by hand.
+
+## Security
+
+A tool about security risk should not add one. The main protections:
+
+| Risk | Protection |
+|---|---|
+| A vendor plants code in an answer | All text is escaped, and the content security policy blocks inline scripts |
+| Password guessing | 15-character minimum, a limit on failed sign-ins, no public sign-up |
+| Forged requests | Every change needs a POST with a CSRF token, including the public questionnaire |
+| Leaked questionnaire links | Links work once, expire after 30 days, and only their hash is stored |
+| Staff doing more than they should | Three roles, checked on the server for every route |
+| Spreadsheet formula attacks | Exported cells that start like a formula are made harmless |
+| Unsafe settings in production | The app refuses to start without a strong key and an https address |
+
+The [threat model](docs/THREAT_MODEL.md) lists what is **not** covered. The [security review](docs/SECURITY_REVIEW.md) shows each problem found in the first version, how it was reproduced, and the test that now guards it.
+
+## Tests
 
 ```bash
-python create_db.py
-python seed_demo_vendors.py
+python -m pip install -r requirements-dev.txt
+python -m pytest
 ```
 
-- If you have an existing database from before the AI features were added, run the one-off schema upgrade:
+The tests use no internet and no real keys. On December 18, 2026 they passed on Python 3.11, 3.12 and 3.13, Ruff and Bandit reported no issues, and pip-audit found no known vulnerable packages.
 
-```bash
-.\venv\Scripts\python.exe upgrade_db_ai_fields.py
-```
+## Settings and commands
 
-- Run the app:
+Everything works without settings. To turn on email or domain checks, copy `.env.example` to `.env` and fill it in. Never commit `.env`.
 
-```bash
-python app.py
-```
+| Command | Purpose |
+|---|---|
+| `python -m tprm create-user NAME --role analyst` | Add a user |
+| `python -m tprm reset-password NAME` | Change a password and end that user's sessions |
+| `python -m tprm disable-user NAME` | Block a user at once |
+| `python -m tprm check-domains` | Check every vendor, at the pace VirusTotal allows |
 
-Then open `http://127.0.0.1:5000`.
+VirusTotal's free API [may not be used for commercial work](https://docs.virustotal.com/reference/public-vs-premium-api). A business would need a paid plan.
 
-### Running tests
+## Limits
 
-With the virtual environment activated and dependencies installed:
+- This is a portfolio project. It has not had an independent security test, so don't put real vendor data in it.
+- Vendors answer for themselves. The app does not collect or verify evidence.
+- Six questions are a first filter, not a full assessment.
+- The weights are my judgement. They have not been tested against real breaches.
+- There is no multi-factor sign-in, and all staff see all vendors.
 
-```bash
-pytest
-```
+## Where things are
 
-This runs a small test suite that validates the questionnaire scoring and basic risk model behaviour.
+| Path | Contents |
+|---|---|
+| `tprm/scoring.py` | Every scoring rule, with no web or database code |
+| `tprm/security.py` | Sign-in limits, roles, input checks, headers, audit log |
+| `tprm/views.py` | Web pages |
+| `tprm/models.py` | Database tables |
+| `tprm/threat_intel.py` | VirusTotal checks and alerts |
+| `tests/` | Tests |
 
-### Security notes (for sharing the capstone)
+## Use of AI tools
 
-- **Do not commit `.env`** or any API keys.
-- **Do not use `FLASK_DEBUG=1` in production**.
+I used AI coding help in the original capstone and declared it in the report. For the December 2026 review and rebuild I directed Claude (Anthropic), which wrote most of the new code, tests and documentation.
