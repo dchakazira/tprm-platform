@@ -1,0 +1,37 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "23 6 * * 1" # Mondays, to catch newly reported vulnerable packages
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest
+
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install ruff bandit pip-audit
+      - run: ruff check .
+      - run: bandit -q -r tprm wsgi.py
+      - run: pip-audit -r requirements.txt
